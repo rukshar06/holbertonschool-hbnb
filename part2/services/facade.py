@@ -20,7 +20,13 @@ class HBnBFacade:
     # USER METHODS
 
     def create_user(self, user_data):
+        user_data = user_data.copy()
+
+        password = user_data.pop('password')
+
         user = User(**user_data)
+        user.hash_password(password)
+
         self.user_repo.add(user)
         return user
 
