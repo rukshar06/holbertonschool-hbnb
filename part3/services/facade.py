@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Define the HBnB Facade."""
 
-from persistence.repository import InMemoryRepository
+from persistence.repository import InMemoryRepository, SQLAlchemyRepository
 from models.user import User
 from models.amenity import Amenity
 from models.place import Place
@@ -12,7 +12,7 @@ class HBnBFacade:
     """Facade for managing HBnB operations."""
 
     def __init__(self):
-        self.user_repo = InMemoryRepository()
+        self.user_repo = SQLAlchemyRepository(User)
         self.amenity_repo = InMemoryRepository()
         self.place_repo = InMemoryRepository()
         self.review_repo = InMemoryRepository()
