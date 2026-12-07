@@ -2,6 +2,7 @@
 """Amenity API endpoints."""
 
 from flask_restx import Namespace, Resource, fields
+from flask_jwt_extended import jwt_required, get_jwt
 from services import facade
 
 api = Namespace('amenities', description='Amenity operations')
@@ -17,11 +18,15 @@ amenity_model = api.model('Amenity', {
 @api.route('/')
 class AmenityList(Resource):
 
+    @jwt_required()
     @api.expect(amenity_model, validate=True)
-    @api.response(201, 'Amenity successfully created')
-    @api.response(400, 'Invalid input data')
     def post(self):
-        """Register a new amenity."""
+        """Create an amenity. Admin only."""
+
+        claims = get_jwt()
+
+        if not claims.get('is_admin', False):
+            return {'error': 'Admin privileges required'}, 403
 
         amenity_data = api.payload
 
@@ -35,9 +40,8 @@ class AmenityList(Resource):
             'name': amenity.name
         }, 201
 
-    @api.response(200, 'List of amenities retrieved successfully')
     def get(self):
-        """Retrieve a list of all amenities."""
+        """Retrieve all amenities."""
 
         amenities = facade.get_all_amenities()
 
@@ -53,10 +57,8 @@ class AmenityList(Resource):
 @api.route('/<amenity_id>')
 class AmenityResource(Resource):
 
-    @api.response(200, 'Amenity details retrieved successfully')
-    @api.response(404, 'Amenity not found')
     def get(self, amenity_id):
-        """Get amenity details by ID."""
+        """Get an amenity by ID."""
 
         amenity = facade.get_amenity(amenity_id)
 
@@ -68,12 +70,15 @@ class AmenityResource(Resource):
             'name': amenity.name
         }, 200
 
+    @jwt_required()
     @api.expect(amenity_model, validate=True)
-    @api.response(200, 'Amenity updated successfully')
-    @api.response(404, 'Amenity not found')
-    @api.response(400, 'Invalid input data')
     def put(self, amenity_id):
-        """Update an amenity's information."""
+        """Update an amenity. Admin only."""
+
+        claims = get_jwt()
+
+        if not claims.get('is_admin', False):
+            return {'error': 'Admin privileges required'}, 403
 
         amenity = facade.get_amenity(amenity_id)
 
