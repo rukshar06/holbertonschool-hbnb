@@ -1,6 +1,8 @@
 #!/usr/bin/python3
+"""Place API endpoints."""
 
 from flask_restx import Namespace, Resource, fields
+from flask_jwt_extended import jwt_required, get_jwt_identity
 from services import facade
 
 api = Namespace('places', description='Place operations')
@@ -32,9 +34,11 @@ place_model = api.model('Place', {
     'price': fields.Float(required=True, description='Price per night'),
     'latitude': fields.Float(required=True, description='Latitude of the place'),
     'longitude': fields.Float(required=True, description='Longitude of the place'),
-    'owner_id': fields.String(required=True, description='ID of the owner'),
-    'amenities': fields.List(fields.String, required=True,
-                             description="List of amenity IDs")
+    'amenities': fields.List(
+        fields.String,
+        required=True,
+        description='List of amenity IDs'
+    )
 })
 
 # Input model for updating a place
@@ -44,8 +48,10 @@ place_update_model = api.model('PlaceUpdate', {
     'price': fields.Float(description='Price per night'),
     'latitude': fields.Float(description='Latitude of the place'),
     'longitude': fields.Float(description='Longitude of the place'),
-    'owner_id': fields.String(description='ID of the owner'),
-    'amenities': fields.List(fields.String, description='List of amenity IDs')
+    'amenities': fields.List(
+        fields.String,
+        description='List of amenity IDs'
+    )
 })
 
 
@@ -87,13 +93,18 @@ def place_to_dict(place):
 @api.route('/')
 class PlaceList(Resource):
 
+    @jwt_required()
     @api.expect(place_model, validate=True)
     @api.response(201, 'Place successfully created')
     @api.response(400, 'Invalid input data')
     def post(self):
         """Register a new place."""
 
+        current_user = get_jwt_identity()
         place_data = api.payload
+
+        # Set the authenticated user as the owner
+        place_data['owner_id'] = current_user
 
         try:
             place = facade.create_place(place_data)
@@ -129,12 +140,25 @@ class PlaceResource(Resource):
 
         return place_to_dict(place), 200
 
+    @jwt_required()
     @api.expect(place_update_model, validate=True)
     @api.response(200, 'Place updated successfully')
+    @api.response(403, 'Unauthorized action')
     @api.response(404, 'Place not found')
     @api.response(400, 'Invalid input data')
     def put(self, place_id):
         """Update a place's information."""
+
+        current_user = get_jwt_identity()
+
+        place = facade.get_place(place_id)
+
+        if not place:
+            return {'error': 'Place not found'}, 404
+
+        # Only the owner can update the place
+        if place.owner.id != current_user:
+            return {'error': 'Unauthorized action'}, 403
 
         place_data = api.payload
 
@@ -143,13 +167,9 @@ class PlaceResource(Resource):
         except (ValueError, TypeError) as error:
             return {'error': str(error)}, 400
 
-        if not place:
-            return {'error': 'Place not found'}, 404
-
         return place_to_dict(place), 200
 
 
-# Reviews route from the original scaffold
 @api.route('/<place_id>/reviews')
 class PlaceReviewList(Resource):
 

@@ -1,14 +1,23 @@
+#!/usr/bin/python3
+"""Review API endpoints."""
+
 from flask_restx import Namespace, Resource, fields
+from flask_jwt_extended import jwt_required, get_jwt_identity
 from services import facade
 
 api = Namespace('reviews', description='Review operations')
 
-# Define the review model
+# Model for creating a review
 review_model = api.model('Review', {
     'text': fields.String(required=True, description='Text of the review'),
-    'rating': fields.Integer(required=True, description='Rating of the place (1-5)'),
-    'user_id': fields.String(required=True, description='ID of the user'),
+    'rating': fields.Integer(required=True, description='Rating (1-5)'),
     'place_id': fields.String(required=True, description='ID of the place')
+})
+
+# Model for updating a review
+review_update_model = api.model('ReviewUpdate', {
+    'text': fields.String(description='Text of the review'),
+    'rating': fields.Integer(description='Rating (1-5)')
 })
 
 
@@ -27,13 +36,36 @@ def review_to_dict(review):
 @api.route('/')
 class ReviewList(Resource):
 
+    @jwt_required()
     @api.expect(review_model, validate=True)
     @api.response(201, 'Review successfully created')
     @api.response(400, 'Invalid input data')
     def post(self):
         """Register a new review."""
 
+        current_user = get_jwt_identity()
         review_data = api.payload
+
+        place = facade.get_place(review_data['place_id'])
+
+        if not place:
+            return {'error': 'Place not found'}, 404
+
+        if place.owner.id == current_user:
+            return {
+                'error': 'You cannot review your own place.'
+            }, 400
+
+        reviews = facade.get_all_reviews()
+
+        for review in reviews:
+            if (review.user.id == current_user and
+                    review.place.id == review_data['place_id']):
+                return {
+                    'error': 'You have already reviewed this place.'
+                }, 400
+
+        review_data['user_id'] = current_user
 
         try:
             review = facade.create_review(review_data)
@@ -66,12 +98,23 @@ class ReviewResource(Resource):
 
         return review_to_dict(review), 200
 
-    @api.expect(review_model, validate=True)
+    @jwt_required()
+    @api.expect(review_update_model, validate=True)
     @api.response(200, 'Review updated successfully')
+    @api.response(403, 'Unauthorized action')
     @api.response(404, 'Review not found')
     @api.response(400, 'Invalid input data')
     def put(self, review_id):
-        """Update a review's information."""
+        """Update a review."""
+
+        current_user = get_jwt_identity()
+        review = facade.get_review(review_id)
+
+        if not review:
+            return {'error': 'Review not found'}, 404
+
+        if review.user.id != current_user:
+            return {'error': 'Unauthorized action'}, 403
 
         review_data = api.payload
 
@@ -80,19 +123,24 @@ class ReviewResource(Resource):
         except (ValueError, TypeError) as error:
             return {'error': str(error)}, 400
 
-        if not review:
-            return {'error': 'Review not found'}, 404
-
         return {'message': 'Review updated successfully'}, 200
 
+    @jwt_required()
     @api.response(200, 'Review deleted successfully')
+    @api.response(403, 'Unauthorized action')
     @api.response(404, 'Review not found')
     def delete(self, review_id):
         """Delete a review."""
 
-        deleted = facade.delete_review(review_id)
+        current_user = get_jwt_identity()
+        review = facade.get_review(review_id)
 
-        if not deleted:
+        if not review:
             return {'error': 'Review not found'}, 404
+
+        if review.user.id != current_user:
+            return {'error': 'Unauthorized action'}, 403
+
+        facade.delete_review(review_id)
 
         return {'message': 'Review deleted successfully'}, 200
