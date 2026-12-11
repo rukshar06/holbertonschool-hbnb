@@ -2,7 +2,7 @@
 """PlaceRepository for HBnB."""
 
 from models.place import Place
-from persistence.repository import SQLAlchemyRepository
+from persistence.sqlalchemy_repository import SQLAlchemyRepository
 
 
 class PlaceRepository(SQLAlchemyRepository):

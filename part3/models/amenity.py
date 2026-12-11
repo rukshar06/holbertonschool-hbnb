@@ -1,14 +1,19 @@
 #!/usr/bin/python3
-"""Amenity class."""
+"""Amenity class for HBnB."""
 
+from extensions import db
 from models.base_model import BaseModel
 
 
 class Amenity(BaseModel):
-    """Create an amenity."""
+    """Map Amenity entity to SQLAlchemy."""
 
-    def __init__(self, name):
-        super().__init__()
+    __tablename__ = 'amenities'
+
+    name = db.Column(db.String(50), nullable=False)
+
+    def __init__(self, name, **kwargs):
+        super().__init__(**kwargs)
 
         if type(name) is not str or not name.strip():
             raise ValueError("Name is required")

@@ -1,5 +1,5 @@
 from models.amenity import Amenity
-from persistence.repository import SQLAlchemyRepository
+from persistence.sqlalchemy_repository import SQLAlchemyRepository
 
 
 class AmenityRepository(SQLAlchemyRepository):

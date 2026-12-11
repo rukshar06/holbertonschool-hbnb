@@ -78,9 +78,20 @@ class HBnBFacade:
 
     def create_place(self, place_data):
         place_data = place_data.copy()
-        place_data.pop("owner_id", None)
-        place_data.pop("amenities", None)
 
+        owner_id = place_data.pop("owner_id", None)
+        amenity_ids = place_data.pop("amenities", [])
+
+        # Check that the owner exists
+        if not owner_id or not self.user_repo.get(owner_id):
+            raise ValueError("Owner not found")
+
+        # Check that every amenity exists
+        for amenity_id in amenity_ids:
+            if not self.amenity_repo.get(amenity_id):
+                raise ValueError("Amenity not found")
+
+        # Only save the Place's own attributes
         place = Place(
             title=place_data["title"],
             description=place_data.get("description", ""),
@@ -105,8 +116,17 @@ class HBnBFacade:
             return None
 
         place_data = place_data.copy()
-        place_data.pop("owner_id", None)
-        place_data.pop("amenities", None)
+
+        owner_id = place_data.pop("owner_id", None)
+        amenity_ids = place_data.pop("amenities", None)
+
+        if owner_id and not self.user_repo.get(owner_id):
+            raise ValueError("Owner not found")
+
+        if amenity_ids is not None:
+            for amenity_id in amenity_ids:
+                if not self.amenity_repo.get(amenity_id):
+                    raise ValueError("Amenity not found")
 
         place.update(place_data)
         return place
@@ -115,9 +135,19 @@ class HBnBFacade:
 
     def create_review(self, review_data):
         review_data = review_data.copy()
-        review_data.pop("user_id", None)
-        review_data.pop("place_id", None)
 
+        user_id = review_data.pop("user_id", None)
+        place_id = review_data.pop("place_id", None)
+
+        # Check that the user exists
+        if not user_id or not self.user_repo.get(user_id):
+            raise ValueError("User not found")
+
+        # Check that the place exists
+        if not place_id or not self.place_repo.get(place_id):
+            raise ValueError("Place not found")
+
+        # Only save the Review's own attributes
         review = Review(
             text=review_data["text"],
             rating=review_data["rating"]
@@ -141,6 +171,10 @@ class HBnBFacade:
 
         if not review:
             return None
+
+        review_data = review_data.copy()
+        review_data.pop("user_id", None)
+        review_data.pop("place_id", None)
 
         review.update(review_data)
         return review

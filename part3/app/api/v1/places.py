@@ -7,25 +7,6 @@ from services import facade
 
 api = Namespace('places', description='Place operations')
 
-# Models for related entities
-amenity_model = api.model('PlaceAmenity', {
-    'id': fields.String(description='Amenity ID'),
-    'name': fields.String(description='Name of the amenity')
-})
-
-user_model = api.model('PlaceUser', {
-    'id': fields.String(description='User ID'),
-    'first_name': fields.String(description='First name of the owner'),
-    'last_name': fields.String(description='Last name of the owner'),
-    'email': fields.String(description='Email of the owner')
-})
-
-review_model = api.model('PlaceReview', {
-    'id': fields.String(description='Review ID'),
-    'text': fields.String(description='Text of the review'),
-    'rating': fields.Integer(description='Rating of the place (1-5)'),
-    'user_id': fields.String(description='ID of the user')
-})
 
 # Input model for creating a place
 place_model = api.model('Place', {
@@ -40,6 +21,7 @@ place_model = api.model('Place', {
         description='List of amenity IDs'
     )
 })
+
 
 # Input model for updating a place
 place_update_model = api.model('PlaceUpdate', {
@@ -64,29 +46,7 @@ def place_to_dict(place):
         'description': place.description,
         'price': place.price,
         'latitude': place.latitude,
-        'longitude': place.longitude,
-        'owner': {
-            'id': place.owner.id,
-            'first_name': place.owner.first_name,
-            'last_name': place.owner.last_name,
-            'email': place.owner.email
-        },
-        'amenities': [
-            {
-                'id': amenity.id,
-                'name': amenity.name
-            }
-            for amenity in place.amenities
-        ],
-        'reviews': [
-            {
-                'id': review.id,
-                'text': review.text,
-                'rating': review.rating,
-                'user_id': review.user.id
-            }
-            for review in place.reviews
-        ]
+        'longitude': place.longitude
     }
 
 
@@ -101,14 +61,14 @@ class PlaceList(Resource):
         """Register a new place."""
 
         current_user = get_jwt_identity()
-        place_data = api.payload
+        place_data = api.payload.copy()
 
         # Set the authenticated user as the owner
         place_data['owner_id'] = current_user
 
         try:
             place = facade.create_place(place_data)
-        except (ValueError, TypeError) as error:
+        except (ValueError, TypeError, KeyError) as error:
             return {'error': str(error)}, 400
 
         return place_to_dict(place), 201
@@ -145,7 +105,6 @@ class PlaceResource(Resource):
     @api.response(200, 'Place updated successfully')
     @api.response(403, 'Unauthorized action')
     @api.response(404, 'Place not found')
-    @api.response(400, 'Invalid input data')
     def put(self, place_id):
         """Update a place's information."""
 
@@ -156,18 +115,10 @@ class PlaceResource(Resource):
         if not place:
             return {'error': 'Place not found'}, 404
 
-        # Only the owner can update the place
-        if place.owner.id != current_user:
-            return {'error': 'Unauthorized action'}, 403
-
-        place_data = api.payload
-
-        try:
-            place = facade.update_place(place_id, place_data)
-        except (ValueError, TypeError) as error:
-            return {'error': str(error)}, 400
-
-        return place_to_dict(place), 200
+        # Ownership cannot be checked until relationships are implemented
+        return {
+            'error': 'Place ownership cannot be verified yet.'
+        }, 501
 
 
 @api.route('/<place_id>/reviews')
@@ -183,4 +134,5 @@ class PlaceReviewList(Resource):
         if not place:
             return {'error': 'Place not found'}, 404
 
+        # Place-to-review relationship is added in a later task
         return [], 200

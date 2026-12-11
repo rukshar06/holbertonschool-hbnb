@@ -1,5 +1,5 @@
 from models.review import Review
-from persistence.repository import SQLAlchemyRepository
+from persistence.sqlalchemy_repository import SQLAlchemyRepository
 
 
 class ReviewRepository(SQLAlchemyRepository):

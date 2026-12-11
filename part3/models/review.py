@@ -43,3 +43,4 @@ class Review(BaseModel):
             if rating < 1 or rating > 5:
                 raise ValueError("Rating must be between 1 and 5")
             self.rating = rating
+        self.save()

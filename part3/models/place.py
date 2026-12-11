@@ -88,3 +88,4 @@ class Place(BaseModel):
             if longitude < -180 or longitude > 180:
                 raise ValueError("Invalid longitude")
             self.longitude = float(longitude)
+        self.save()
