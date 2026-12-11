@@ -1,8 +1,10 @@
 #!/usr/bin/python3
 """Define the HBnB Facade."""
 
-from persistence.repository import InMemoryRepository
 from persistence.user_repository import UserRepository
+from persistence.amenity_repository import AmenityRepository
+from persistence.place_repository import PlaceRepository
+from persistence.review_repository import ReviewRepository
 from models.user import User
 from models.amenity import Amenity
 from models.place import Place
@@ -14,9 +16,9 @@ class HBnBFacade:
 
     def __init__(self):
         self.user_repo = UserRepository()
-        self.amenity_repo = InMemoryRepository()
-        self.place_repo = InMemoryRepository()
-        self.review_repo = InMemoryRepository()
+        self.amenity_repo = AmenityRepository()
+        self.place_repo = PlaceRepository()
+        self.review_repo = ReviewRepository()
 
     # USER METHODS
 
@@ -53,7 +55,7 @@ class HBnBFacade:
     # AMENITY METHODS
 
     def create_amenity(self, amenity_data):
-        amenity = Amenity(**amenity_data)
+        amenity = Amenity(name=amenity_data["name"])
         self.amenity_repo.add(amenity)
         return amenity
 
@@ -76,24 +78,16 @@ class HBnBFacade:
 
     def create_place(self, place_data):
         place_data = place_data.copy()
+        place_data.pop("owner_id", None)
+        place_data.pop("amenities", None)
 
-        owner_id = place_data.pop('owner_id')
-        amenities_ids = place_data.pop('amenities', [])
-
-        owner = self.user_repo.get(owner_id)
-
-        if not owner:
-            raise ValueError("Owner not found")
-
-        place = Place(owner=owner, **place_data)
-
-        for amenity_id in amenities_ids:
-            amenity = self.amenity_repo.get(amenity_id)
-
-            if not amenity:
-                raise ValueError("Amenity not found")
-
-            place.add_amenity(amenity)
+        place = Place(
+            title=place_data["title"],
+            description=place_data.get("description", ""),
+            price=place_data["price"],
+            latitude=place_data["latitude"],
+            longitude=place_data["longitude"]
+        )
 
         self.place_repo.add(place)
         return place
@@ -111,27 +105,8 @@ class HBnBFacade:
             return None
 
         place_data = place_data.copy()
-
-        if 'owner_id' in place_data:
-            owner_id = place_data.pop('owner_id')
-            owner = self.user_repo.get(owner_id)
-
-            if not owner:
-                raise ValueError("Owner not found")
-
-            place.owner = owner
-
-        if 'amenities' in place_data:
-            amenities_ids = place_data.pop('amenities')
-            place.amenities = []
-
-            for amenity_id in amenities_ids:
-                amenity = self.amenity_repo.get(amenity_id)
-
-                if not amenity:
-                    raise ValueError("Amenity not found")
-
-                place.add_amenity(amenity)
+        place_data.pop("owner_id", None)
+        place_data.pop("amenities", None)
 
         place.update(place_data)
         return place
@@ -140,24 +115,15 @@ class HBnBFacade:
 
     def create_review(self, review_data):
         review_data = review_data.copy()
+        review_data.pop("user_id", None)
+        review_data.pop("place_id", None)
 
-        user_id = review_data.pop('user_id')
-        place_id = review_data.pop('place_id')
-
-        user = self.user_repo.get(user_id)
-        place = self.place_repo.get(place_id)
-
-        if not user:
-            raise ValueError("User not found")
-
-        if not place:
-            raise ValueError("Place not found")
-
-        review = Review(user=user, place=place, **review_data)
+        review = Review(
+            text=review_data["text"],
+            rating=review_data["rating"]
+        )
 
         self.review_repo.add(review)
-        place.add_review(review)
-
         return review
 
     def get_review(self, review_id):
@@ -167,12 +133,8 @@ class HBnBFacade:
         return self.review_repo.get_all()
 
     def get_reviews_by_place(self, place_id):
-        place = self.place_repo.get(place_id)
-
-        if not place:
-            return None
-
-        return place.reviews
+        # Place-to-review relationship is added in a later task
+        return []
 
     def update_review(self, review_id, review_data):
         review = self.review_repo.get(review_id)
@@ -189,7 +151,5 @@ class HBnBFacade:
         if not review:
             return False
 
-        review.place.reviews.remove(review)
         self.review_repo.delete(review_id)
-
         return True
