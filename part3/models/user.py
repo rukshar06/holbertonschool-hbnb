@@ -1,4 +1,5 @@
 # app/models/user.py
+
 from extensions import bcrypt, db
 from models.base_model import BaseModel
 
@@ -11,6 +12,20 @@ class User(BaseModel):
     email = db.Column(db.String(120), nullable=False, unique=True)
     password = db.Column(db.String(128), nullable=False)
     is_admin = db.Column(db.Boolean, default=False, nullable=False)
+
+    # One-to-many: one user can own many places
+    places = db.relationship(
+        'Place',
+        backref='owner',
+        lazy=True
+    )
+
+    # One-to-many: one user can write many reviews
+    reviews = db.relationship(
+        'Review',
+        backref='user',
+        lazy=True
+    )
 
     def __init__(self, first_name, last_name, email, password, is_admin=False):
         super().__init__()

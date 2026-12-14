@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 #!/home/saibr/dev/holbertonschool-hbnb/part3/.venv/bin/python3
+=======
+#!/home/diya_blssn/dev/holbertonschool-hbnb/part3/.venv/bin/python3
+>>>>>>> 65d12d80443c77d3f71729e0bcdfc5dd916b4e1e
 # -*- coding: utf-8 -*-
 import re
 import sys
