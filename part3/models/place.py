@@ -5,6 +5,15 @@ from extensions import db
 from models.base_model import BaseModel
 
 
+place_amenity = db.Table(
+    'place_amenity',
+    db.Column('place_id', db.String(36),
+              db.ForeignKey('places.id'), primary_key=True),
+    db.Column('amenity_id', db.String(36),
+              db.ForeignKey('amenities.id'), primary_key=True)
+)
+
+
 class Place(BaseModel):
     """Map Place entity to SQLAlchemy."""
 
@@ -15,6 +24,25 @@ class Place(BaseModel):
     price = db.Column(db.Float, nullable=False)
     latitude = db.Column(db.Float, nullable=False)
     longitude = db.Column(db.Float, nullable=False)
+
+    user_id = db.Column(
+        db.String(36),
+        db.ForeignKey('users.id'),
+        nullable=False
+    )
+
+    reviews = db.relationship(
+        'Review',
+        backref='place',
+        lazy=True
+    )
+
+    amenities = db.relationship(
+        'Amenity',
+        secondary=place_amenity,
+        lazy='subquery',
+        backref=db.backref('places', lazy=True)
+    )
 
     def __init__(self, title, description="", price=0.0, latitude=0.0,
                  longitude=0.0, **kwargs):
@@ -88,4 +116,5 @@ class Place(BaseModel):
             if longitude < -180 or longitude > 180:
                 raise ValueError("Invalid longitude")
             self.longitude = float(longitude)
+
         self.save()

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Define a function for class Review"""
+"""Review class for HBnB."""
 
 from extensions import db
 from models.base_model import BaseModel
@@ -12,6 +12,18 @@ class Review(BaseModel):
 
     text = db.Column(db.String(1024), nullable=False)
     rating = db.Column(db.Integer, nullable=False)
+
+    user_id = db.Column(
+        db.String(36),
+        db.ForeignKey('users.id'),
+        nullable=False
+    )
+
+    place_id = db.Column(
+        db.String(36),
+        db.ForeignKey('places.id'),
+        nullable=False
+    )
 
     def __init__(self, text, rating, **kwargs):
         super().__init__(**kwargs)
@@ -43,4 +55,5 @@ class Review(BaseModel):
             if rating < 1 or rating > 5:
                 raise ValueError("Rating must be between 1 and 5")
             self.rating = rating
+
         self.save()
